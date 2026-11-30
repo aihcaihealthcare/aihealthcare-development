@@ -1,218 +1,229 @@
 import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
-import 'splash2.dart';
 
-class OnboardingScreen extends StatelessWidget {
+void main() => runApp(const AIHealthCareApp());
+
+class AIHealthCareApp extends StatelessWidget {
+  const AIHealthCareApp({super.key});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'AI Health Care',
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(
+      useMaterial3: true,
+      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xffcf1745)),
+      scaffoldBackgroundColor: const Color(0xfff9f8fa),
+    ),
+    home: const HomeScreen(),
+  );
+}
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int selected = 0;
+  final List<BloodRequest> requests = [];
+  static const groups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+
   @override
   Widget build(BuildContext context) {
+    final pages = [
+      _dashboard(),
+      _donors(),
+      _emergency(),
+      const GuidancePage(),
+      const ProfilePage(),
+    ];
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            // AIHC Logo
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Center(
-                // Wrap the Row with Center widget
-                child: Row(
-                  mainAxisSize:
-                      MainAxisSize
-                          .min, // This ensures the Row takes minimum space
-                  children: [
-                    Image.network(
-                      'https://s3-alpha-sig.figma.com/img/62f7/9340/0115af978929e472ad11d767dbff6c2d?Expires=1743984000&Key-Pair-Id=APKAQ4GOSFWCW27IBOMQ&Signature=NG5HlTbYGThsx-huRTZvCS738gLSstwB6hQxckZu69nUsl~Ca3jh~MWfNHmajVxUrUnH5sxFkpPpTay025TNtX6ghua2rmr3cePHhdmPiiJJiktANaOr-En0hcyhikags64cYYprnxF-UF7ohNxmLAlvcKscihH7pp2H5ePWUXTUPqujYMY-dm0ZnsxoeCG~-9Skp1KYfJECvEkIV7XyUwBXTPLdRCRB0YPrvgiHTufDncMvfCpLzTVxWSEDHjW7soP2o46S7a2qYkz180YZQ-1anQE0XSOHDN-Rpq-stmoQ2Tz2IiXd7Jr7Eyleg~U4tIRWFAGDbQcG~s9XQ2d3dw__',
-                      width: 250,
-                      height: 50,
-                      loadingBuilder: (context, child, loadingProgress) {
-                        if (loadingProgress == null) return child;
-                        return CircularProgressIndicator();
-                      },
-                      errorBuilder: (context, error, stackTrace) {
-                        return Text('Failed to load logo');
-                      },
-                    ),
-                  ],
-                ),
+      appBar: AppBar(
+        title: const Text('AI Health Care', style: TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+      ),
+      body: SafeArea(child: pages[selected]),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: selected,
+        onDestinationSelected: (value) => setState(() => selected = value),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.bloodtype_outlined), label: 'Donors'),
+          NavigationDestination(icon: Icon(Icons.emergency_outlined), label: 'Request'),
+          NavigationDestination(icon: Icon(Icons.help_outline), label: 'Guide'),
+          NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
+        ],
+      ),
+    );
+  }
+
+  Widget _dashboard() => ListView(
+    padding: const EdgeInsets.all(18),
+    children: [
+      const Icon(Icons.volunteer_activism, size: 82, color: Color(0xffcf1745)),
+      const SizedBox(height: 12),
+      const Text('Every drop counts', textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      const Text('Connect with verified donors and blood banks to help save lives.',
+          textAlign: TextAlign.center),
+      const SizedBox(height: 22),
+      const Card(child: ListTile(
+        leading: Icon(Icons.info_outline),
+        title: Text('Prototype mode'),
+        subtitle: Text('Live donor listings, matching, authentication, and notifications require a configured secure backend. No sample donors are presented as real.'),
+      )),
+      const SizedBox(height: 12),
+      FilledButton.icon(
+        onPressed: () => setState(() => selected = 2),
+        icon: const Icon(Icons.add_alert),
+        label: const Text('Create blood request'),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: () => setState(() => selected = 1),
+        icon: const Icon(Icons.search),
+        label: const Text('Find donors'),
+      ),
+      const SizedBox(height: 12),
+      Text('Requests in this session: ${requests.length}'),
+    ],
+  );
+
+  Widget _donors() => const Center(child: Padding(
+    padding: EdgeInsets.all(24),
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Icon(Icons.location_off_outlined, size: 56),
+      SizedBox(height: 18),
+      Text('Live donors not connected', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+      SizedBox(height: 10),
+      Text('Donor matching and maps will appear after Firebase, consent-based location sharing, and verified donor records are configured.',
+          textAlign: TextAlign.center),
+    ]),
+  ));
+
+  Widget _emergency() => ListView(
+    padding: const EdgeInsets.all(18),
+    children: [
+      const Text('Blood request', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
+      const Text('This prototype saves requests only while the app is running. It does not alert donors or hospitals.'),
+      const SizedBox(height: 14),
+      FilledButton.icon(
+        onPressed: _showRequestDialog,
+        icon: const Icon(Icons.add),
+        label: const Text('New request'),
+      ),
+      ...requests.map((request) => Card(child: ListTile(
+        title: Text('${request.group} · ${request.city}'),
+        subtitle: Text('${request.hospital}\n${request.note}'),
+        isThreeLine: true,
+      ))),
+    ],
+  );
+
+  Future<void> _showRequestDialog() async {
+    final city = TextEditingController();
+    final hospital = TextEditingController();
+    final note = TextEditingController();
+    String group = groups.first;
+    final key = GlobalKey<FormState>();
+    final result = await showDialog<BloodRequest>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('New blood request'),
+          content: Form(
+            key: key,
+            child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              DropdownButtonFormField<String>(
+                value: group,
+                decoration: const InputDecoration(labelText: 'Blood group'),
+                items: groups.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
+                onChanged: (value) => setDialogState(() => group = value ?? group),
               ),
-            ),
-            // Illustration and Text Section
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Illustration
-                  Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // Red background shape
-                      Container(
-                        width: 300,
-                        height: 250,
-                        decoration: BoxDecoration(
-                          color: const Color.fromARGB(255, 255, 255, 255),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                      ),
-
-                      // Character illustration
-                      Positioned(
-                        bottom: 20,
-                        child: Image.network(
-                          'https://res.cloudinary.com/dwsvteyrz/image/upload/v1742905775/Screenshot_2025-03-25_175743_rkdhxs.png',
-                          width: 250,
-                          height: 200,
-                          loadingBuilder: (context, child, loadingProgress) {
-                            if (loadingProgress == null) return child;
-                            return CircularProgressIndicator();
-                          },
-                          errorBuilder: (context, error, stackTrace) {
-                            return Text('Failed to load illustration');
-                          },
-                        ),
-                      ),
-
-                      // Blood drop icon
-                      Positioned(
-                        top: 20,
-                        right: 50,
-                        child: Container(
-                          padding: EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.water_drop_outlined,
-                            color: Colors.white,
-                            size: 30,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  SizedBox(height: 30),
-
-                  // Text Content
-                  Text(
-                    'Save Lives Faster',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
-                  ),
-                  SizedBox(height: 10),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 40),
-                    child: Text(
-                      'Connecting donors and hospitals in real-time',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 16, color: Colors.grey),
-                    ),
-                  ),
-                ],
+              TextFormField(
+                controller: city,
+                decoration: const InputDecoration(labelText: 'City'),
+                validator: (value) => (value == null || value.trim().isEmpty) ? 'Enter city' : null,
               ),
-            ),
-
-            // Next Button
-            SizedBox(
-              width: 120,
-              height: 50,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Color(0xFFE70500), // Pink color
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(25),
-                  ),
-                ),
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => BloodDonationApp()),
-                  );
-                },
-                child: Text(
-                  'NEXT',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
+              TextFormField(
+                controller: hospital,
+                decoration: const InputDecoration(labelText: 'Hospital / blood bank'),
+                validator: (value) => (value == null || value.trim().isEmpty) ? 'Enter hospital' : null,
               ),
-            ),
+              TextFormField(controller: note, maxLines: 2,
+                  decoration: const InputDecoration(labelText: 'Additional details (optional)')),
+            ])),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+            FilledButton(onPressed: () {
+              if (key.currentState!.validate()) {
+                Navigator.pop(context, BloodRequest(group, city.text.trim(), hospital.text.trim(), note.text.trim()));
+              }
+            }, child: const Text('Save locally')),
           ],
         ),
       ),
     );
-  }
-}
-
-// Rest of the code remains the same as in the previous implementation
-void main() {
-  runApp(const LogoVideoApp());
-}
-
-class LogoVideoApp extends StatelessWidget {
-  const LogoVideoApp({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      home: LogoVideoScreen(),
-      debugShowCheckedModeBanner: false,
+    city.dispose();
+    hospital.dispose();
+    note.dispose();
+    if (!mounted || result == null) return;
+    setState(() => requests.add(result));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Saved in this session only. No notifications were sent.')),
     );
   }
 }
 
-class LogoVideoScreen extends StatefulWidget {
-  @override
-  _LogoVideoScreenState createState() => _LogoVideoScreenState();
+class BloodRequest {
+  final String group, city, hospital, note;
+  BloodRequest(this.group, this.city, this.hospital, this.note);
 }
 
-class _LogoVideoScreenState extends State<LogoVideoScreen> {
-  late VideoPlayerController _controller;
-
+class GuidancePage extends StatelessWidget {
+  const GuidancePage({super.key});
   @override
-  void initState() {
-    super.initState();
-    _controller = VideoPlayerController.network(
-        'https://s3-figma-videos-production-sig.figma.com/video/1371354768258159808/TEAM/b559/e074/-6479-4cc5-be61-62183602fae7?Expires=1743984000&Key-Pair-Id=APKAQ4GOSFWCW27IBOMQ&Signature=LxXlJcPIXaIOOvEZAu1Uyh1mqmjbEo3V-c94s7pvCUN8~ZaP27oS9Y17ZUaXXcq6PxzpoEvskjXU1DB~dwrI0xHV1SnDmtSfCcHc4BTfurY5P59Td9PB3P9~JYtKEqjNMhJ9rg40u24U5jlzFmLXR8Kpki2pRCrjRf-Mmcw~LJiXDmM7ZOlyY0qGQaq4RFtG9lxHxSKcfmtLPZTPhBjieT7VdnpggSxcWPpf7ITO0jooDGtD2unWOTTWZJgUpyeQ4X~qqO8QMdQzPL~vN6sZd~xHGBh16CJy76iTGQIEGUm4r3h7r0i-aFShIwUQiVr2H-LGYxGmrcFOfklqYnh1Iw__',
-      )
-      ..initialize().then((_) {
-        _controller.play();
-        _controller.setLooping(false);
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: const [
+    Text('Donation guidance', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
+    SizedBox(height: 16),
+    Card(child: ListTile(
+      leading: Icon(Icons.local_hospital_outlined),
+      title: Text('In an emergency'),
+      subtitle: Text('Contact the treating hospital, a licensed blood bank, or local emergency services immediately. This app is not an emergency dispatch service.'),
+    )),
+    Card(child: ListTile(
+      leading: Icon(Icons.verified_user_outlined),
+      title: Text('Safe donor matching'),
+      subtitle: Text('A qualified clinician or blood bank must determine compatibility using appropriate testing. Do not rely only on an app-listed blood group.'),
+    )),
+    Card(child: ListTile(
+      leading: Icon(Icons.privacy_tip_outlined),
+      title: Text('Privacy first'),
+      subtitle: Text('Never publicly share patient records, phone numbers, or precise location without appropriate consent.'),
+    )),
+    Card(child: ListTile(
+      leading: Icon(Icons.smart_toy_outlined),
+      title: Text('AI assistant'),
+      subtitle: Text('AI chat is not enabled in this prototype. Any future assistant must use a protected backend and clearly communicate medical limitations.'),
+    )),
+  ]);
+}
 
-        // Listen for video completion
-        _controller.addListener(() {
-          if (_controller.value.position >= _controller.value.duration) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => OnboardingScreen()),
-            );
-          }
-        });
-
-        setState(() {});
-      });
-  }
-
+class ProfilePage extends StatelessWidget {
+  const ProfilePage({super.key});
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Color(0xFFE00047),
-      body: Center(
-        child:
-            _controller.value.isInitialized
-                ? AspectRatio(
-                  aspectRatio: _controller.value.aspectRatio,
-                  child: VideoPlayer(_controller),
-                )
-                : CircularProgressIndicator(color: Colors.white),
-      ),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  Widget build(BuildContext context) => const Center(child: Padding(
+    padding: EdgeInsets.all(24),
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Icon(Icons.account_circle_outlined, size: 68),
+      SizedBox(height: 15),
+      Text('Account setup pending', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+      SizedBox(height: 10),
+      Text('Firebase authentication, health history, donation records, smartwatch syncing, and language preferences need verified service integration.',
+          textAlign: TextAlign.center),
+    ]),
+  ));
 }
