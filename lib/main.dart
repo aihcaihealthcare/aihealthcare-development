@@ -14,7 +14,7 @@ class AIHealthCareApp extends StatelessWidget {
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xffcf1745)),
       scaffoldBackgroundColor: const Color(0xfff9f8fa),
     ),
-    home: const HomeScreen(),
+    home: const WelcomeScreen(),
   );
 }
 
@@ -137,7 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
             key: key,
             child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
               DropdownButtonFormField<String>(
-                value: group,
+                initialValue: group,
                 decoration: const InputDecoration(labelText: 'Blood group'),
                 items: groups.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
                 onChanged: (value) => setDialogState(() => group = value ?? group),
@@ -226,4 +226,30 @@ class ProfilePage extends StatelessWidget {
           textAlign: TextAlign.center),
     ]),
   ));
+}
+
+class WelcomeScreen extends StatelessWidget {
+  const WelcomeScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(child: Padding(padding: const EdgeInsets.all(28),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Icon(Icons.bloodtype, size: 100, color: Color(0xffcf1745)),
+          const SizedBox(height: 24),
+          const Text('AI HEALTH CARE', textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 28),
+          const Text('Save Lives Faster', textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          const Text('Every drop counts. Connect donors and hospitals.', textAlign: TextAlign.center),
+          const SizedBox(height: 32),
+          FilledButton(onPressed: () => Navigator.of(context).pushReplacement(
+            MaterialPageRoute<void>(builder: (_) => const HomeScreen())),
+            child: const Text('Explore prototype')),
+          const SizedBox(height: 12),
+          const Text('Offline preview • No live emergency service', textAlign: TextAlign.center),
+        ]))),
+  );
 }
